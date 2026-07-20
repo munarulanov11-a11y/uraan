@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="ky">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ҮЙЛӨНҮҮ ҮЛПӨТҮНӨ ЧАКЫРУУ</title>
+    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Montserrat:wght@300;400;500;600&family=Prata&display=swap" rel="stylesheet">
+    
+    <style>
+        * { 
+            box-sizing: border-box; 
+            margin: 0; 
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        body, html {
+            width: 100%;
+            height: 100%;
+            font-family: 'Montserrat', sans-serif;
+            background-color: #fcfbfa;
+            color: #2c2c2c;
+            overflow: hidden;
+        }
+
+        body.scroll-allowed {
+            overflow: auto;
+        }
+
+        /* 🎭 ШТОРДУН КОНТЕЙНЕРИ */
+        .curtain-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .curtain-top {
+            width: 100%;
+            height: 50vh;
+            background-color: #ffffff;
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding-top: 5vh;
+            transition: transform 2.2s cubic-bezier(0.4, 0, 0.2, 1);
+            z-index: 4;
+        }
+
+        .curtain-top::after {
+            content: '';
+            position: absolute;
+            bottom: -40px;
+            left: 0;
+            width: 0;
+            height: 0;
+            border-left: 50vw solid transparent;
+            border-right: 50vw solid transparent;
+            border-top: 40px solid #ffffff;
+            z-index: 5;
+            filter: drop-shadow(0 15px 10px rgba(0,0,0,0.04));
+        }
+
+        .curtain-bottom {
+            width: 100%;
+            height: 50vh;
+            background-color: #ffffff;
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding-bottom: 5vh;
+            transition: transform 2.2s cubic-bezier(0.4, 0, 0.2, 1);
+            z-index: 3;
+        }
+
+        .curtain-bottom::before {
+            content: '';
+            position: absolute;
+            top: -40px;
+            left: 0;
+            width: 0;
+            height: 0;
+            border-left: 50vw solid transparent;
+            border-right: 50vw solid transparent;
+            border-bottom: 40px solid #ffffff;
+            z-index: 5;
+        }
+
+        .curtain-title {
+            font-family: 'Prata', serif;
+            font-size: 1.5em;
+            letter-spacing: 3px;
+            color: #1a1a1a;
+            text-transform: uppercase;
+            text-align: center;
+            line-height: 1.4;
+            padding: 0 15px;
+        }
+
+        .curtain-subtitle {
+            font-family: 'Caveat', cursive;
+            font-size: 1.6em;
+            color: #c4a47c;
+            text-align: center;
+            letter-spacing: 1px;
+            padding: 0 15px;
+        }
+
+        .wax-seal {
+            position: absolute;
+            top: 50vh;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 110px;
+            height: 110px;
+            background-image: url('seal.png');
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            z-index: 10000;
+            cursor: pointer;
+            filter: drop-shadow(0 12px 25px rgba(196, 164, 124, 0.35));
+            transition: opacity 0.6s ease, transform 0.6s ease;
+        }
+
+        /* Кичинекей экрандар үчүн адаптация */
+        @media (min-width: 380px) {
+            .curtain-title { font-size: 1.7em; letter-spacing: 4px; }
+            .curtain-subtitle { font-size: 1.8em; }
+            .wax-seal { width: 135px; height: 135px; }
+        }
+
+        .curtain-container.opened .curtain-top { transform: translateY(-100vh); }
+        .curtain-container.opened .curtain-bottom { transform: translateY(100vh); }
+        .curtain-container.opened .wax-seal { opacity: 0; transform: translate(-50%, -50%) scale(0.3); pointer-events: none; }
+        .curtain-container.opened { visibility: hidden; pointer-events: none; transition: visibility 2.2s; }
+
+        /* 🏛️ АРТКЫ ПЛАНДАГЫ САЙТ */
+        .main-site {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            padding: 20px 15px;
+            z-index: 1;
+            overflow-y: auto;
+            scroll-behavior: smooth;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 450px;
+            background-color: #ffffff;
+            box-shadow: 0 20px 50px rgba(196, 164, 124, 0.08);
+            padding: 30px 20px;
+            text-align: center;
+            border-radius: 16px;
+            margin-top: 20px;
+            margin-bottom: 40px;
+            border: 1px solid rgba(196, 164, 124, 0.15);
+        }
+
+        /* 🔄 Скролл анимациянын стили */
+        .scroll-anim {
+            opacity: 0;
+            transform: translateY(40px);
+            transition: opacity 1.2s cubic-bezier(0.2, 0.8, 0.2, 1), transform 1.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+
+        .scroll-anim.active {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* 📸 БАШКЫ БЛОК */
+        .hero {
+            padding: 50px 20px;
+            background-image: linear-gradient(rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0.55)), url('hero-bg.jpg');
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            margin-bottom: 30px;
+            border-radius: 12px;
+            position: relative;
+            color: #ffffff;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+        }
+        
+        .hero h3 { 
+            font-size: 0.85em; 
+            letter-spacing: 4px; 
+            color: #dfdfdf; 
+            margin-bottom: 15px; 
+            text-transform: uppercase;
+        }
+        
+        .names { 
+            font-family: 'Caveat', cursive; 
+            font-size: 4em; 
+            color: #f7dca3; 
+            margin: 15px 0; 
+            line-height: 1.1;
+            text-shadow: 0 2px 10px rgba(0,0,0,0.4);
+        }
+        
+        /* 🖼️ СҮРӨТТӨР */
+        .single-photo-block {
+            margin: 35px auto;
+            max-width: 85%;
+        }
+        .gallery-img {
+            width: 100%;
+            height: 200px;
+            object-fit: cover;
+            border-radius: 8px;
+            border: 3px solid #ffffff;
+            box-shadow: 0 6px 18px rgba(0,0,0,0.06);
+        }
+
+        .section { padding: 30px 5px; border-bottom: 1px solid #f9f8f6; }
+        .section h2 { font-family: 'Prata', serif; font-size: 1.35em; margin-bottom: 15px; color: #1a1a1a; letter-spacing: 1px; }
+        .section p { font-size: 0.95em; color: #555; line-height: 1.7; }
+
+        /* 📅 КАЛЕНДАРЬ ДИЗАЙНЫ */
+        .calendar-card {
+            background-color: #fffbf7;
+            border: 1px solid rgba(196, 164, 124, 0.2);
+            padding: 25px 20px;
+            border-radius: 12px;
+            margin-top: 15px;
+            box-shadow: 0 4px 15px rgba(196, 164, 124, 0.05);
+        }
+        .calendar-month {
+            font-family: 'Prata', serif;
+            font-size: 1.25em;
+            color: #1a1a1a;
+            margin-bottom: 20px;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 10px 5px;
+            font-size: 0.9em;
+        }
+        .calendar-day-name {
+            font-weight: 600;
+            color: #b39266;
+            font-size: 0.8em;
+            padding-bottom: 8px;
+            text-transform: uppercase;
+        }
+        .calendar-day {
+            color: #444;
+            padding: 6px 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+        }
+        .calendar-day.empty {
+            visibility: hidden;
+        }
+        
+        /* ❤️ ТАНДАЛГАН ЖҮРӨК КҮНҮ (5-Сентябрь) */
+        .calendar-day.wedding-date {
+            color: #ffffff;
+            font-weight: 700;
+            z-index: 1;
+        }
+        .calendar-day.wedding-date::before {
+            content: '❤';
+            position: absolute;
+            font-size: 2.3em;
+            color: #c4a47c;
+            z-index: -1;
+            top: 48%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-shadow: 0 4px 8px rgba(196, 164, 124, 0.3);
+            animation: pulseHeart 2s infinite;
+        }
+        @keyframes pulseHeart {
+            0% { transform: translate(-50%, -50%) scale(1); }
+            50% { transform: translate(-50%, -50%) scale(1.1); }
+            100% { transform: translate(-50%, -50%) scale(1); }
+        }
+        
+        .calendar-time {
+            margin-top: 20px;
+            padding-top: 15px;
+            border-top: 1px dashed rgba(196, 164, 124, 0.3);
+            font-size: 0.9em;
+            letter-spacing: 1px;
+            color: #666;
+        }
+        .calendar-time strong {
+            color: #b39266;
+        }
+
+        .restaurant-card {
+            background-color: #fffbf7;
+            border: 1px solid rgba(196, 164, 124, 0.15);
+            padding: 20px;
+            border-radius: 8px;
+            margin-top: 15px;
+        }
+
+        .dress-code-card {
+            background: linear-gradient(135deg, #fdfbf7 0%, #f7f3eb 100%);
+            border: 1px dashed #c4a47c;
+            padding: 25px 20px;
+            border-radius: 12px;
+            margin-top: 15px;
+        }
+        .color-circles {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 15px;
+        }
+        .circle {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.08);
+            border: 2px solid #fff;
+        }
+
+        .btn {
+            display: inline-block;
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, #1a1a1a 0%, #333333 100%);
+            color: white;
+            text-decoration: none;
+            border-radius: 8px;
+            margin-top: 20px;
+            font-size: 0.85em;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            font-weight: 500;
+            border: none;
+            cursor: pointer;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+        }
+
+        .form-group { margin-bottom: 20px; text-align: left; }
+        label { display: block; margin-bottom: 8px; font-size: 0.75em; font-weight: 600; color: #666; text-transform: uppercase; letter-spacing: 1.5px; }
+        input[type="text"], select { 
+            width: 100%; 
+            padding: 16px; 
+            border: 1px solid #e5e2dd; 
+            background-color: #fdfdfd; 
+            border-radius: 8px; 
+            font-size: 0.95em;
+        }
+
+        .whatsapp-btn {
+            background: linear-gradient(135deg, #c4a47c 0%, #b39266 100%) !important;
+            box-shadow: 0 8px 25px rgba(196, 164, 124, 0.3) !important;
+        }
+
+        /* 🎵 МУЗЫКА КНОПКАСЫ */
+        .music-control {
+            position: fixed;
+            top: 25px;
+            right: 25px;
+            width: 44px;
+            height: 44px;
+            background-color: rgba(255, 255, 255, 0.85);
+            border: 1px solid rgba(196, 164, 124, 0.3);
+            border-radius: 50%;
+            z-index: 999;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+            backdrop-filter: blur(4px);
+            transition: all 0.3s ease;
+            visibility: hidden;
+            opacity: 0;
+        }
+
+        .music-control.visible {
+            visibility: visible;
+            opacity: 1;
+        }
+
+        .music-control.playing {
+            animation: rotateControl 4s linear infinite;
+        }
+
+        @keyframes rotateControl {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .music-icon {
+            width: 20px;
+            height: 20px;
+            fill: #c4a47c;
+            transition: fill 0.3s ease;
+        }
+        
+        .music-control.paused .music-icon {
+            fill: #888888;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 🎵 МУЗЫКА КНОПКАСЫ -->
+    <div class="music-control" id="musicControl" onclick="toggleMusic()">
+        <svg class="music-icon" id="musicIcon" viewBox="0 0 24 24">
+            <path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/>
+        </svg>
+    </div>
+
+    <!-- АУДИО ТЭГ -->
+    <audio id="bgMusic" loop>
+        <source src="music.mp3" type="audio/mpeg">
+    </audio>
+
+    <!-- 🏛️ АРТКЫ ПЛАНДАГЫ НЕГИЗГИ САЙТ -->
+    <div class="main-site" id="mainSite">
+        <div class="container">
+            
+            <!-- Блок 1: Башкы сүрөт жана ысымдар -->
+            <div class="hero scroll-anim">
+                <h3>Үйлөнүү үлпөт салтанаты</h3>
+                <div class="names">Ураан<br>&<br>Гулина</div>
+                <p style="font-style: italic; color: #fdfdfd; font-size: 0.95em; line-height: 1.6; font-weight: 300;">
+                    «Жашоонун эң чоң бактысы — сүйүү жана сүйүктүү болуу. Эки жүрөктүн бир согуусуна күбө болуп, кубанычыбызды тең бөлүшүүгө чакырабыз...»
+                </p>
+            </div>
+
+            <!-- Сүрөт 1 -->
+            <div class="single-photo-block scroll-anim">
+                <img src="photo1.jpg" alt="Ураан & Гулина" class="gallery-img">
+            </div>
+
+            <!-- 📅 КАЛЕНДАРЬ БЛОГУ -->
+            <div class="section scroll-anim">
+                <h2>Тойдун күнү</h2>
+                <div class="calendar-card">
+                    <div class="calendar-month">Сентябрь 2026</div>
+                    <div class="calendar-grid">
+                        <div class="calendar-day-name">Дш</div>
+                        <div class="calendar-day-name">Шш</div>
+                        <div class="calendar-day-name">Шр</div>
+                        <div class="calendar-day-name">Бш</div>
+                        <div class="calendar-day-name">Жм</div>
+                        <div class="calendar-day-name">Иш</div>
+                        <div class="calendar-day-name">Жк</div>
+                        
+                        <div class="calendar-day empty"></div>
+                        <div class="calendar-day">1</div>
+                        <div class="calendar-day">2</div>
+                        <div class="calendar-day">3</div>
+                        <div class="calendar-day">4</div>
+                        <!-- Той күнү жүрөк менен белгиленди -->
+                        <div class="calendar-day wedding-date">5</div>
+                        <div class="calendar-day">6</div>
+                        
+                        <div class="calendar-day">7</div>
+                        <div class="calendar-day">8</div>
+                        <div class="calendar-day">9</div>
+                        <div class="calendar-day">10</div>
+                        <div class="calendar-day">11</div>
+                        <div class="calendar-day">12</div>
+                        <div class="calendar-day">13</div>
+                        
+                        <div class="calendar-day">14</div>
+                        <div class="calendar-day">15</div>
+                        <div class="calendar-day">16</div>
+                        <div class="calendar-day">17</div>
+                        <div class="calendar-day">18</div>
+                        <div class="calendar-day">19</div>
+                        <div class="calendar-day">20</div>
+                        
+                        <div class="calendar-day">21</div>
+                        <div class="calendar-day">22</div>
+                        <div class="calendar-day">23</div>
+                        <div class="calendar-day">24</div>
+                        <div class="calendar-day">25</div>
+                        <div class="calendar-day">26</div>
+                        <div class="calendar-day">27</div>
+                        
+                        <div class="calendar-day">28</div>
+                        <div class="calendar-day">29</div>
+                        <div class="calendar-day">30</div>
+                    </div>
+                    <div class="calendar-time">
+                        Салтанат саат <strong>18:00дө</strong> башталат
+                    </div>
+                </div>
+            </div>
+
+            <!-- Сүрөт 2 -->
+            <div class="single-photo-block scroll-anim">
+                <img src="photo2.jpg" alt="Той салтанаты" class="gallery-img">
+            </div>
+
+            <!-- Блок 3: Ресторан дареги -->
+            <div class="section scroll-anim">
+                <h2>Салтанаттын дареги</h2>
+                <div class="restaurant-card">
+                    <p>Урматтуу коноктор, сиздерди сыйлуу коногубуз катары үлпөт тоюбуздун кадырлуу күбөсү болуп, <strong>"Кубаныч ресторан"</strong> ресторанында конок болуп кетүүгө чакырабыз.</p>
+                    <p style="margin-top: 12px; font-weight: 500; color: #c4a47c;">📍 Дареги:Ленин көч., 76, Кара-Суу</p>
+                </div>
+                <a href="https://go.2gis.com/unoT1" target="_blank" class="btn">Картадан көрүү (2ГИС)</a>
+            </div>
+
+            <!-- Сүрөт 3 -->
+            <div class="single-photo-block scroll-anim">
+                <img src="photo3.jpg" alt="Бактылуу көз ирмем" class="gallery-img">
+            </div>
+
+            <!-- Блок 4: Дресс-Код -->
+            <div class="section scroll-anim">
+                <h2>Дресс-Код</h2>
+                <p style="font-size: 0.9em; color: #666;">Биздин майрамыбыздын кооздугуна шайкеш келип, сүрөттөрүбүз өзгөчө чыгышы үчүн төмөнкү назик түстөрдөгү кийимдерди тандашыңызды суранабыз:</p>
+                <div class="dress-code-card">
+                    <p style="font-weight: 500; color: #7a6348;">✨ Классикалык назик жана алтын түстөр</p>
+                    <div class="color-circles">
+                        <div class="circle" style="background-color: #c4a47c;"></div>
+                        <div class="circle" style="background-color: #f4ebd9;"></div>
+                        <div class="circle" style="background-color: #ffffff;"></div>
+                        <div class="circle" style="background-color: #2c2c2c;"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Блок 5: Катышууну тастыктоо (WhatsApp) -->
+            <div class="section scroll-anim" style="border-bottom: none;">
+                <h2>Тойго катышууңуз</h2>
+                <p style="margin-bottom: 20px; font-size: 0.9em; color: #666;">
+                    Сиздердин келүүңүздөр биздин үй-бүлө үчүн чоң сыймык жана кубаныч. Катышууңузду алдын ала билдирип коюуңузду өтүнөбүз.
+                </p>
+                <form id="weddingForm">
+                    <div class="form-group">
+                        <label for="name">Аты-жөнүңүз:</label>
+                        <input type="text" id="name" required placeholder="Мисалы: Азамат жана Айнура">
+                    </div>
+                    <div class="form-group">
+                        <label for="status">Катышууңуз:</label>
+                        <select id="status" required>
+                            <option value="">Тандаңыз...</option>
+                            <option value="Кубаныч менен барабыз! 🎉">Кубаныч менен барабыз</option>
+                            <option value="Тилекке каршы, келе албайбыз. 😔">Тилекке каршы, келе албайбыз</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn whatsapp-btn">
+                        💬 WhatsApp аркылуу тастыктоо
+                    </button>
+                </form>
+            </div>
+            
+        </div>
+    </div>
+
+    <!-- 🎭 ҮСТҮНДӨГҮ ШТОР -->
+    <div class="curtain-container" id="curtainContainer">
+        <div class="curtain-top">
+            <div class="curtain-title">ҮЙЛӨНҮҮ ҮЛПӨТҮНӨ<br>ЧАКЫРУУ</div>
+        </div>
+        <div class="wax-seal" onclick="openCurtain()"></div>
+        <div class="curtain-bottom">
+            <div class="curtain-subtitle">ачуу үчүн мөөрдү басыңыз</div>
+        </div>
+    </div>
+
+    <script>
+        var music = document.getElementById('bgMusic');
+        var musicBtn = document.getElementById('musicControl');
+        var musicIcon = document.getElementById('musicIcon');
+
+        function openCurtain() {
+            var container = document.getElementById('curtainContainer');
+            container.classList.add('opened');
+            document.body.classList.add('scroll-allowed');
+            
+            musicBtn.classList.add('visible', 'playing');
+            music.play().catch(function(error) {
+                console.log("Музыка автоматтык түрдө иштеген жок. Кнопканы басыңыз.");
+                musicBtn.classList.remove('playing');
+                musicBtn.classList.add('paused');
+            });
+
+            setTimeout(function() {
+                var firstAnim = document.querySelector('.scroll-anim');
+                if(firstAnim) firstAnim.classList.add('active');
+            }, 400);
+        }
+
+        function toggleMusic() {
+            if (music.paused) {
+                music.play();
+                musicBtn.classList.remove('paused');
+                musicBtn.classList.add('playing');
+                musicIcon.innerHTML = '<path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/>';
+            } else {
+                music.pause();
+                musicBtn.classList.remove('playing');
+                musicBtn.classList.add('paused');
+                musicIcon.innerHTML = '<path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.21.05-.42.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"/>';
+            }
+        }
+
+        var observer = new IntersectionObserver(function(entries) {
+            entries.forEach(function(entry) {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('active');
+                }
+            });
+        }, {
+            root: document.getElementById('mainSite'),
+            threshold: 0.1, 
+            rootMargin: "0px 0px -40px 0px"
+        });
+
+        document.querySelectorAll('.scroll-anim').forEach(function(el) {
+            observer.observe(el);
+        });
+
+        document.getElementById('weddingForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            var name = document.getElementById('name').value;
+            var status = document.getElementById('status').value;
+            var myNumber = "79917615085"; 
+            
+            var text = "Салам! Ураан жана Гулинанын тоюна чакыруу боюнча жооп:%0A%0A" + 
+                       "*Конок:* " + encodeURIComponent(name) + "%0A" + 
+                       "*Жооп:* " + encodeURIComponent(status);
+            
+            var whatsappUrl = "https://wa.me/" + myNumber + "?text=" + text;
+            window.open(whatsappUrl, '_blank');
+        });
+    </script>
+
+</body>
+</html>
